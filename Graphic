@@ -1,0 +1,65 @@
+#  Biểu đồ dữ liệu 
+#  Tạo DataFrame
+df_gen = pd.DataFrame(results_general, columns=['Model', 'Accuracy', 'Recall', 'TrainTime', 'InferTime'])
+df_rob = pd.DataFrame(robustness_data)
+df_sca = pd.DataFrame(scalability_data)
+
+# ==========================================
+# 1. BẢNG SO SÁNH TỔNG QUÁT (Có Mean ± Std)
+# ==========================================
+print("\n=== BẢNG 1: SO SÁNH HIỆU NĂNG TỔNG QUÁT (WBCD, 8 Features) ===")
+summary = df_gen.groupby('Model').agg(['mean', 'std'])
+# Hiển thị đẹp
+print(summary[['Accuracy', 'Recall', 'InferTime']])
+
+# ==========================================
+# 2. BIỂU ĐỒ SCALABILITY (DUAL AXIS)
+# ==========================================
+fig, ax1 = plt.subplots(figsize=(10, 6))
+
+# Lọc dữ liệu Hybrid để vẽ
+hybrid_sca = df_sca[df_sca['Model'] == 'Hybrid']
+
+color = 'tab:red'
+ax1.set_xlabel('Number of Input Features (Complexity)')
+ax1.set_ylabel('Inference Latency (ms) - Log Scale', color=color)
+ax1.plot(hybrid_sca['Features'], hybrid_sca['Time_ms'], color=color, marker='o', label='Latency (Cost)')
+ax1.tick_params(axis='y', labelcolor=color)
+ax1.set_yscale('log') # Log scale cho thời gian
+
+ax2 = ax1.twinx()  # Trục Y thứ 2
+color = 'tab:blue'
+ax2.set_ylabel('Validation Accuracy', color=color)
+ax2.plot(hybrid_sca['Features'], hybrid_sca['Accuracy'], color=color, marker='s', linestyle='--', label='Accuracy (Benefit)')
+ax2.tick_params(axis='y', labelcolor=color)
+
+plt.title('Trade-off Analysis: Scalability vs Accuracy (Sweet Spot Identification)')
+fig.tight_layout()
+plt.show()
+
+# ==========================================
+# 3. BIỂU ĐỒ NOISE ROBUSTNESS
+# ==========================================
+plt.figure(figsize=(10, 6))
+sns.lineplot(data=df_rob, x='Noise', y='Accuracy', hue='Model', marker='o')
+plt.title('Benefit Analysis: Noise Robustness (QNN vs ANN)')
+plt.ylabel('Accuracy on Noisy Test Data')
+plt.xlabel('Gaussian Noise Level (std)')
+plt.grid(True)
+plt.show()
+
+# ==========================================
+# 4. CONFUSION MATRIX (RECALL ANALYSIS)
+# ==========================================
+fig, axes = plt.subplots(1, 2, figsize=(12, 5))
+
+sns.heatmap(best_cms['Classical'], annot=True, fmt='d', cmap='Blues', ax=axes[0])
+axes[0].set_title('Classical ANN Confusion Matrix')
+axes[0].set_xlabel('Predicted'); axes[0].set_ylabel('Actual')
+
+sns.heatmap(best_cms['Hybrid'], annot=True, fmt='d', cmap='Greens', ax=axes[1])
+axes[1].set_title('Hybrid QNN Confusion Matrix')
+axes[1].set_xlabel('Predicted'); axes[1].set_ylabel('Actual')
+
+plt.tight_layout()
+plt.show()
